@@ -1,0 +1,125 @@
+INTERLIS 2.4;
+
+/** Geodatenmodell Flaechennutzung Appenzell I.Rh.
+*
+*/
+
+!!============================================================
+!!@ File                = "AI_Flaechennutzung_V2_4";
+!!@ Title               = "Flaechennutzung des Kantons";
+!!@ shortDescription    = "Das Modell umfasst die Flaechennutzung des Kantons.";
+!!@ technicalContact    = "mailto:geoinformation@ai.ch";
+!!@ furtherInformation  = "https://geo.ai.ch";
+!!@ zustaendige_Stelle  = "AGI";
+!!@ GeoIV_ID            = "-";
+!!@ kGeoIV_ID           = "-";
+!!@ Compiler-Version    = "-"; 
+!!------------------------------------------------------------
+!! 
+!! Version    | Who   | Modification
+!!----------------------------------------------------------------------------------------
+!! 2025-11-17 | GeoW  | Modellierung gemäss Vorgabe KT AI
+!!=========================================================================
+
+  MODEL AI_Flaechennutzung_V2_4 (de)
+   AT "https://models.geo.ai.ch/AGI"
+   VERSION "2025-05-31" =
+
+  IMPORTS UNQUALIFIED INTERLIS;
+  IMPORTS Units;
+  IMPORTS GeometryCHLV95_V2;
+  IMPORTS CatalogueObjects_V2;
+  IMPORTS LocalisationCH_V2;
+  IMPORTS DMAV_Bodenbedeckung_V1_0;
+
+  DOMAIN
+    CodeInt4 = 0 .. 9999;
+    !! Frage: Rechtsstatus analog anderer MGDM oder eher wie im DMAV DMAVTYM_Modinfo_V1_0.Objektstatus? aktuell an erhaltenen Vorschlag angelehnt
+    Rechtsstatus = (
+        !! Frage: gibt es den Status projektiert? wie ist das Flaechennetz definiert?
+        in_Kraft,
+        aufgehoben
+      );
+
+  /* Topic für externe Codelisten, die anschliessend importiert werden */
+  TOPIC Codelisten
+  EXTENDS CatalogueObjects_V2.Catalogues =
+
+    CLASS Flaechenart_Catalogue
+    EXTENDS CatalogueObjects_V2.Catalogues.Item =
+      Code : MANDATORY CodeInt4;
+      CodeDMAV: MANDATORY DMAV_Bodenbedeckung_V1_0.Bodenbedeckung.Bodenbedeckungsart;
+      Description : MANDATORY LocalisationCH_V2.MultilingualText;
+    UNIQUE Code;
+    END Flaechenart_Catalogue;
+    !! Frage: sollen die Bodenbedeckungsarten Gewaesser.Schilfguertel, bestockt.Wytweide.Wytweide_dicht, bestockt.Wytweide.Wytweide_offen durch einen Constraint ausgeschlossen werden
+
+    CLASS Gebaeudekategorie_Catalogue
+    EXTENDS CatalogueObjects_V2.Catalogues.Item =
+      Code : MANDATORY CodeInt4;
+      Description : MANDATORY LocalisationCH_V2.MultilingualText;
+    UNIQUE Code;
+    END Gebaeudekategorie_Catalogue;
+
+    CLASS Gebaeudeklasse_Catalogue
+    EXTENDS CatalogueObjects_V2.Catalogues.Item =
+      Code : MANDATORY CodeInt4;
+      Description : MANDATORY LocalisationCH_V2.MultilingualText;
+    UNIQUE Code;
+    END Gebaeudeklasse_Catalogue;
+
+    CLASS Gebaeudeperiode_Catalogue
+    EXTENDS CatalogueObjects_V2.Catalogues.Item =
+      Code : MANDATORY CodeInt4;
+      Description : MANDATORY LocalisationCH_V2.MultilingualText;
+    UNIQUE Code;
+    END Gebaeudeperiode_Catalogue;
+
+  END Codelisten;
+
+
+  TOPIC Flaechennutzung =
+    OID AS UUIDOID;
+    DEPENDS ON AI_Flaechennutzung_V2_4.Codelisten;
+
+    CLASS Flaechennutzung =
+      Geometrie                         : MANDATORY SURFACE WITH (STRAIGHTS, ARCS) VERTEX GeometryCHLV95_V2.Coord2 WITHOUT OVERLAPS > 0.002;
+      GWRBFS                            : MANDATORY 0 .. 9999;
+      GWRGBK                            : MANDATORY 0 .. 99999999; !!Frage: sind wirklich so viele Stellen noetig? 
+	    Nummer                            :           TEXT*12;
+      EGID                              :           1 .. 900000000;
+      Art                               : MANDATORY REFERENCE TO (EXTERNAL) AI_Flaechennutzung_V2_4.Codelisten.Flaechenart_Catalogue;
+      Gebaeudeklasse				            :           REFERENCE TO (EXTERNAL) AI_Flaechennutzung_V2_4.Codelisten.Gebaeudeklasse_Catalogue;
+      Gebaeudekategorie				          :           REFERENCE TO (EXTERNAL) AI_Flaechennutzung_V2_4.Codelisten.Gebaeudekategorie_Catalogue;
+      Gebaeudeperiode				            :           REFERENCE TO (EXTERNAL) AI_Flaechennutzung_V2_4.Codelisten.Gebaeudeperiode_Catalogue;
+      Baujahr                           :           0 .. 9999;  
+      Flaeche 					            		:			      0.000 .. 999999999.999;
+      Rechtsstatus			        		    : MANDATORY Rechtsstatus;
+      Datum_letzte_Bearbeitung 		    	:			      XMLDate;
+      Datum_Rechtskraft 	        			:			      XMLDate;
+      Datum_Aufhebung 	       			    :			      XMLDate;
+	    Bemerkungen					              :			      MTEXT;
+      !! Konsistenzbedingung: Rechtskraeftige Daten muessen ein Datum_Rechtskraft abgefuellt haben
+      MANDATORY CONSTRAINT Rechtsstatus_inKraft : Rechtsstatus != #in_Kraft OR DEFINED(Datum_Rechtskraft);
+      !! Konsistenzbedingung: Aufgehobene Daten muessen ein Datum_Aufhebung abgefuellt haben
+      MANDATORY CONSTRAINT Rechtsstatus_Aufhebung : Rechtsstatus != #aufgehoben OR DEFINED(Datum_Aufhebung);
+      !! Konsistenzbedingung: Gebaeudeklasse, Gebaeudekategorie, Gebaeudeperiode, EGID, Baujahr nur abgefuellt, wenn der Katalogeintrag vom Typ Gebaeude ist
+      !! Annahme: Attribute dürfen bei anderen BBArten abgefüllt werden, müssen aber nicht -> stimmt dies Annahme?
+      MANDATORY CONSTRAINT DEFINED(Gebaeudeklasse) OR DEFINED(Gebaeudekategorie) OR DEFINED(Gebaeudeperiode) OR DEFINED(EGID) OR DEFINED(Baujahr) =>  (Art->CodeDMAV == #Gebaeude);
+      !! Frage: Gibt es noch weitere Konsistenbedingungen zu Datum?
+
+	  END Flaechennutzung;
+
+    !! View zur Flaechenpruefung
+    VIEW Flaechennutzung_Gueltig
+     	PROJECTION OF Flaechennutzung;
+    	WHERE DEFINED(Flaechennutzung->Rechtsstatus) AND NOT(DEFINED(Flaechennutzung->Datum_Aufhebung));
+    	=
+    	ALL OF Flaechennutzung;
+    SET CONSTRAINT WHERE Rechtsstatus==#in_Kraft: INTERLIS.areAreas(ALL, UNDEFINED, >> Geometrie);
+    END Flaechennutzung_Gueltig; 
+
+  END Flaechennutzung;
+
+END AI_Flaechennutzung_V2_4.
+
