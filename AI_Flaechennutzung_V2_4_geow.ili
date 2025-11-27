@@ -52,7 +52,7 @@ INTERLIS 2.4;
       Description : MANDATORY LocalisationCH_V2.MultilingualText;
     UNIQUE Code;
     END Flaechenart_Catalogue;
-    !! Frage: sollen die Bodenbedeckungsarten Gewaesser.Schilfguertel, bestockt.Wytweide.Wytweide_dicht, bestockt.Wytweide.Wytweide_offen durch einen Constraint ausgeschlossen werden
+    !! Frage: sollen die Bodenbedeckungsarten Gewaesser.Schilfguertel, bestockt.Wytweide.Wytweide_dicht, bestockt.Wytweide.Wytweide_offen durch einen Constraint ausgeschlossen werden?
 
     CLASS Gebaeudekategorie_Catalogue
     EXTENDS CatalogueObjects_V2.Catalogues.Item =
@@ -86,19 +86,19 @@ INTERLIS 2.4;
       Geometrie                         : MANDATORY SURFACE WITH (STRAIGHTS, ARCS) VERTEX GeometryCHLV95_V2.Coord2 WITHOUT OVERLAPS > 0.002;
       GWRBFS                            : MANDATORY 0 .. 9999;
       GWRGBK                            : MANDATORY 0 .. 99999999; !!Frage: sind wirklich so viele Stellen noetig? 
-	    Nummer                            :           TEXT*12;
+	  Nummer                            :           TEXT*12;
       EGID                              :           1 .. 900000000;
       Art                               : MANDATORY REFERENCE TO (EXTERNAL) AI_Flaechennutzung_V2_4.Codelisten.Flaechenart_Catalogue;
-      Gebaeudeklasse				            :           REFERENCE TO (EXTERNAL) AI_Flaechennutzung_V2_4.Codelisten.Gebaeudeklasse_Catalogue;
-      Gebaeudekategorie				          :           REFERENCE TO (EXTERNAL) AI_Flaechennutzung_V2_4.Codelisten.Gebaeudekategorie_Catalogue;
-      Gebaeudeperiode				            :           REFERENCE TO (EXTERNAL) AI_Flaechennutzung_V2_4.Codelisten.Gebaeudeperiode_Catalogue;
+      Gebaeudeklasse				    :           REFERENCE TO (EXTERNAL) AI_Flaechennutzung_V2_4.Codelisten.Gebaeudeklasse_Catalogue;
+      Gebaeudekategorie				    :           REFERENCE TO (EXTERNAL) AI_Flaechennutzung_V2_4.Codelisten.Gebaeudekategorie_Catalogue;
+      Gebaeudeperiode				    :           REFERENCE TO (EXTERNAL) AI_Flaechennutzung_V2_4.Codelisten.Gebaeudeperiode_Catalogue;
       Baujahr                           :           0 .. 9999;  
-      Flaeche 					            		:			      0.000 .. 999999999.999;
-      Rechtsstatus			        		    : MANDATORY Rechtsstatus;
-      Datum_letzte_Bearbeitung 		    	:			      XMLDate;
-      Datum_Rechtskraft 	        			:			      XMLDate;
-      Datum_Aufhebung 	       			    :			      XMLDate;
-	    Bemerkungen					              :			      MTEXT;
+      Flaeche 					        :			0.000 .. 999999999.999;
+      Rechtsstatus			        	: MANDATORY Rechtsstatus;
+      Datum_letzte_Bearbeitung 		    :			XMLDate;
+      Datum_Rechtskraft 	        	:			XMLDate;
+      Datum_Aufhebung 	       			:			XMLDate;
+	    Bemerkungen					    :			MTEXT;
       !! Konsistenzbedingung: Rechtskraeftige Daten muessen ein Datum_Rechtskraft abgefuellt haben
       MANDATORY CONSTRAINT Rechtsstatus_inKraft : Rechtsstatus != #in_Kraft OR DEFINED(Datum_Rechtskraft);
       !! Konsistenzbedingung: Aufgehobene Daten muessen ein Datum_Aufhebung abgefuellt haben
@@ -107,7 +107,6 @@ INTERLIS 2.4;
       !! Annahme: Attribute dürfen bei anderen BBArten abgefüllt werden, müssen aber nicht -> stimmt dies Annahme?
       MANDATORY CONSTRAINT DEFINED(Gebaeudeklasse) OR DEFINED(Gebaeudekategorie) OR DEFINED(Gebaeudeperiode) OR DEFINED(EGID) OR DEFINED(Baujahr) =>  (Art->CodeDMAV == #Gebaeude);
       !! Frage: Gibt es noch weitere Konsistenbedingungen zu Datum?
-
 	  END Flaechennutzung;
 
     !! View zur Flaechenpruefung
@@ -122,4 +121,5 @@ INTERLIS 2.4;
   END Flaechennutzung;
 
 END AI_Flaechennutzung_V2_4.
+
 
